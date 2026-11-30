@@ -1,10 +1,10 @@
 import React from 'react';
 import { OrnateDivider } from './Icons';
 import { useStore } from '../context/StoreContext';
-import { Eye, ShoppingBag } from 'lucide-react';
+import { Eye, ShoppingBag, Heart } from 'lucide-react';
 
 export const Collections = ({ onSelectCollection, onAddToCart }) => {
-  const { products } = useStore();
+  const { products, wishlist, toggleWishlist } = useStore();
 
   return (
     <section id="collection" className="py-14 sm:py-16 bg-[#FFFDFC]">
@@ -58,6 +58,27 @@ export const Collections = ({ onSelectCollection, onAddToCart }) => {
                       {item.badge}
                     </div>
                   )}
+
+                  {/* Wishlist Heart Toggle */}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleWishlist(item.id);
+                    }}
+                    className={`absolute top-2 right-2 w-7 h-7 rounded-full backdrop-blur-sm flex items-center justify-center shadow-sm transition-all ${
+                      wishlist.includes(item.id)
+                        ? 'bg-[#D81B60] text-white'
+                        : 'bg-white/90 text-slate-600 hover:text-[#D81B60]'
+                    }`}
+                    title={wishlist.includes(item.id) ? 'Saved in Wishlist' : 'Save to Wishlist'}
+                  >
+                    <Heart
+                      className={`w-3.5 h-3.5 ${
+                        wishlist.includes(item.id) ? 'fill-current' : ''
+                      }`}
+                    />
+                  </button>
                 </div>
               </div>
 

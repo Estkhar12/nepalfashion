@@ -43,7 +43,7 @@ export const OrdersManager = () => {
   const [paymentMethod, setPaymentMethod] = useState('Cash On Delivery');
   const [discountAmount, setDiscountAmount] = useState(0);
 
-  const handleCreateManualOrder = (e) => {
+  const handleCreateManualOrder = async (e) => {
     e.preventDefault();
     if (!customerName || !customerPhone) {
       showToast('Please provide customer name and phone number');
@@ -55,38 +55,45 @@ export const OrdersManager = () => {
     const deliveryFee = subtotal > 5000 ? 0 : 150;
     const total = Math.max(0, subtotal - Number(discountAmount) + deliveryFee);
 
-    const newOrder = createOrder({
-      customer: {
-        name: customerName,
-        phone: customerPhone,
-        email: `${customerName.toLowerCase().replace(/\s+/g, '')}@gmail.com`,
-        address: customerAddress,
-        city: 'Kathmandu',
-      },
-      items: [
-        {
-          id: prod.id,
-          name: prod.name,
-          subtitle: prod.subtitle,
-          price: prod.price,
-          quantity: Number(orderQuantity),
-          selectedSize: selectedSize,
-          selectedColor: '#D81B60',
-        }
-      ],
-      subtotal,
-      discountCode: discountAmount > 0 ? 'MANUAL' : '',
-      discountAmount: Number(discountAmount),
-      deliveryFee,
-      total,
-      paymentMethod,
-      paymentStatus: paymentMethod === 'Cash On Delivery' ? 'Pending' : 'Paid',
-      notes: 'Created via Kathmandu store phone / admin booking.',
-    });
+    try {
+      const newOrder = await createOrder({
+        isAdminManualOrder: true,
+        customer: {
+          name: customerName,
+          phone: customerPhone,
+          email: `${customerName.toLowerCase().replace(/\s+/g, '')}@gmail.com`,
+          address: customerAddress,
+          city: 'Kathmandu',
+        },
+        items: [
+          {
+            _id: prod._id,
+            id: prod.id,
+            slug: prod.slug || prod.id,
+            name: prod.name,
+            subtitle: prod.subtitle,
+            price: prod.price,
+            quantity: Number(orderQuantity),
+            selectedSize: selectedSize,
+            selectedColor: '#D81B60',
+          }
+        ],
+        subtotal,
+        discountCode: discountAmount > 0 ? 'MANUAL' : '',
+        discountAmount: Number(discountAmount),
+        deliveryFee,
+        total,
+        paymentMethod,
+        paymentStatus: paymentMethod === 'Cash On Delivery' ? 'Pending' : 'Paid',
+        notes: 'Created via Kathmandu store phone / admin booking.',
+      });
 
-    setIsManualOrderOpen(false);
-    showToast(`Order ${newOrder.id} created successfully!`);
-    openInvoiceForOrder(newOrder);
+      setIsManualOrderOpen(false);
+      showToast(`Order ${newOrder.id} created successfully!`);
+      openInvoiceForOrder(newOrder);
+    } catch (err) {
+      // toast handled by StoreContext
+    }
   };
 
   const filteredOrders = orders.filter((o) => {
@@ -312,8 +319,8 @@ export const OrdersManager = () => {
 
       {/* MANUAL ORDER MODAL */}
       {isManualOrderOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 animate-scaleUp">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-start justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 my-auto animate-scaleUp">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="font-serif font-bold text-lg text-[#0B192C]">
                 Create Phone / Store Order

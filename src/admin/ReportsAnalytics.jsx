@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Calendar, 
   Download, 
@@ -14,17 +14,38 @@ import {
   Layers
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { api, getStoredToken } from '../api/client';
 
 export const ReportsAnalytics = () => {
-  const { orders, sampleHistoricalSales, showToast } = useStore();
-  const [reportPeriod, setReportPeriod] = useState('monthly'); // 'weekly' | 'monthly' | 'yearly' | 'all'
+  const { orders, sampleHistoricalSales, apiConnected, showToast } = useStore();
+  const [reportPeriod, setReportPeriod] = useState('monthly'); // 'weekly' | 'monthly' | 'yearly'
+  const [liveReport, setLiveReport] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadReport = async () => {
+      if (!apiConnected || !getStoredToken()) return;
+      try {
+        const res = await api.getSalesReport(reportPeriod);
+        if (active && res?.success) {
+          setLiveReport(res);
+        }
+      } catch {
+        // fallback cleanly to local calculations
+      }
+    };
+    loadReport();
+    return () => {
+      active = false;
+    };
+  }, [reportPeriod, apiConnected, orders.length]);
 
   // Calculations based on orders and historical records
   const currentOrders = orders.filter((o) => o.orderStatus !== 'Cancelled');
-  const totalGrossSales = currentOrders.reduce((sum, o) => sum + o.subtotal, 0);
-  const totalDiscountsGiven = currentOrders.reduce((sum, o) => sum + (o.discountAmount || 0), 0);
-  const totalNetSales = currentOrders.reduce((sum, o) => sum + o.total, 0);
-  const totalDeliveryCollected = currentOrders.reduce((sum, o) => sum + o.deliveryFee, 0);
+  const totalGrossSales = liveReport?.summary?.totalGrossSales ?? currentOrders.reduce((sum, o) => sum + o.subtotal, 0);
+  const totalDiscountsGiven = liveReport?.summary?.totalDiscounts ?? currentOrders.reduce((sum, o) => sum + (o.discountAmount || 0), 0);
+  const totalNetSales = liveReport?.summary?.totalNetSales ?? currentOrders.reduce((sum, o) => sum + o.total, 0);
+  const totalDeliveryCollected = liveReport?.summary?.totalDeliveryCollected ?? currentOrders.reduce((sum, o) => sum + o.deliveryFee, 0);
 
   // Period-specific dynamic figures
   let displaySales = totalNetSales;
@@ -32,7 +53,21 @@ export const ReportsAnalytics = () => {
   let chartData = [];
   let periodTitle = '';
 
-  if (reportPeriod === 'weekly') {
+  if (liveReport?.chartData?.length > 0) {
+    periodTitle =
+      reportPeriod === 'weekly'
+        ? 'Past 7 Days (Live MongoDB Report)'
+        : reportPeriod === 'yearly'
+        ? 'Annual Sales (Live MongoDB Report)'
+        : 'Monthly Trend (Live MongoDB Report)';
+    chartData = liveReport.chartData.map((d) => ({
+      label: d.label,
+      value: d.sales,
+      orders: d.orders,
+    }));
+    displaySales = liveReport.chartData.reduce((acc, d) => acc + d.sales, 0);
+    displayOrdersCount = liveReport.chartData.reduce((acc, d) => acc + d.orders, 0);
+  } else if (reportPeriod === 'weekly') {
     periodTitle = 'Past 7 Days (Weekly Performance)';
     chartData = sampleHistoricalSales.weekly.map((w) => ({ label: w.day, value: w.sales, orders: w.orders }));
     displaySales = sampleHistoricalSales.weekly.reduce((acc, w) => acc + w.sales, 0);
@@ -50,7 +85,31 @@ export const ReportsAnalytics = () => {
     displayOrdersCount = 81;
   }
 
-  const handleExportCSV = () => {
+  const categoryBreakdown =
+    liveReport?.categoryBreakdown?.length > 0
+      ? liveReport.categoryBreakdown
+      : sampleHistoricalSales.categoryBreakdown;
+
+  const handleExportCSV = async () => {
+    if (apiConnected && getStoredToken()) {
+      try {
+        const csvText = await api.exportOrdersCsv();
+        const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.setAttribute('href', url);
+        link.setAttribute('download', `Nepal_Fashion_KTM_Report_${reportPeriod}_${new Date().toISOString().slice(0, 10)}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('Sales Report CSV exported from backend!');
+        return;
+      } catch {
+        // fallback to client CSV export
+      }
+    }
+
     let csvContent = 'data:text/csv;charset=utf-8,';
     csvContent += 'Invoice ID,Date,Customer Name,Phone,City,Subtotal (Rs.),Discount (Rs.),Total (Rs.),Status,Payment\n';
 
@@ -229,7 +288,7 @@ export const ReportsAnalytics = () => {
           </h3>
 
           <div className="space-y-3 pt-2">
-            {sampleHistoricalSales.categoryBreakdown.map((cat) => (
+            {categoryBreakdown.map((cat) => (
               <div key={cat.category} className="space-y-1 text-xs">
                 <div className="flex justify-between font-semibold text-slate-700">
                   <span>{cat.category} ({cat.itemsSold} pcs sold)</span>

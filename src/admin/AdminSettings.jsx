@@ -17,9 +17,9 @@ export const AdminSettings = () => {
   const { storeSettings, setStoreSettings, resetToSampleData, showToast } = useStore();
   const [formData, setFormData] = useState({ ...storeSettings });
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
-    setStoreSettings({
+    await setStoreSettings({
       ...formData,
       standardDeliveryFee: Number(formData.standardDeliveryFee),
       freeDeliveryThreshold: Number(formData.freeDeliveryThreshold),

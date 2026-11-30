@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -11,21 +12,67 @@ import { Footer } from './components/Footer';
 import { QuickViewModal } from './components/QuickViewModal';
 import { CartDrawer } from './components/CartDrawer';
 import { Toast } from './components/Toast';
+import { CustomerAuthPage } from './components/CustomerAuthPage';
+import { CustomerAccountPage } from './components/CustomerAccountPage';
 import { AdminLayout } from './admin/AdminLayout';
+import { AdminLogin } from './admin/AdminLogin';
 
-function MainStoreApp() {
-  const { 
-    currentView, 
-    cartItems, 
-    addToCart, 
-    toastMessage, 
-    setToastMessage,
-    products 
+// Protected Route Guard for Admin Portal
+const ProtectedAdminRoute = ({ children }) => {
+  const { isAdminAuthenticated } = useStore();
+  const location = useLocation();
+
+  if (!isAdminAuthenticated) {
+    return <Navigate to="/admin/login" state={{ from: location }} replace />;
+  }
+
+  return children;
+};
+
+// Protected Route Guard for Customer Account Portal
+const ProtectedCustomerRoute = ({ children }) => {
+  const { isCustomerAuthenticated } = useStore();
+  const location = useLocation();
+
+  if (!isCustomerAuthenticated) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return children;
+};
+
+// Storefront View (Landing Page with smooth section scrolling)
+function StorefrontView({ onOpenCart }) {
+  const {
+    cartItems,
+    addToCart,
+    products,
   } = useStore();
 
+  const location = useLocation();
   const [selectedItem, setSelectedItem] = useState(null);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
-  const [isCartOpen, setIsCartOpen] = useState(false);
+
+  // Auto-scroll to specific sections when accessing /collection, /about, /contact
+  useEffect(() => {
+    if (location.pathname === '/collection' || location.pathname === '/new-arrivals') {
+      setTimeout(() => {
+        document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
+    } else if (location.pathname === '/about') {
+      setTimeout(() => {
+        document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
+    } else if (location.pathname === '/contact') {
+      setTimeout(() => {
+        document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
+    } else if (location.pathname === '/' || location.pathname === '/home') {
+      if (!location.hash) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+  }, [location.pathname]);
 
   const handleOpenQuickView = (item) => {
     setSelectedItem(item);
@@ -50,33 +97,19 @@ function MainStoreApp() {
 
   const totalCartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
 
-  // If Admin View is active, render the full Admin Dashboard!
-  if (currentView === 'admin') {
-    return (
-      <>
-        <AdminLayout />
-        <Toast
-          message={toastMessage}
-          onClose={() => setToastMessage('')}
-        />
-      </>
-    );
-  }
-
-  // Public Storefront View
   return (
     <div className="min-h-screen bg-[#FCF9F6] text-slate-800 flex flex-col font-sans selection:bg-brand-pink selection:text-white">
       
-      {/* 1. Top Navbar with Phone CTA, Admin switch & Cart */}
+      {/* 1. Top Navbar with Account, Phone CTA, Admin switch & Cart */}
       <Navbar
         cartCount={totalCartCount}
-        onOpenCart={() => setIsCartOpen(true)}
+        onOpenCart={onOpenCart}
       />
 
       {/* Main Content Sections */}
       <main className="flex-grow">
         
-        {/* 2. Hero Section: Headline, dual CTAs, circular model portal, 4 badges */}
+        {/* 2. Hero Section */}
         <Hero
           onShopClick={() => {
             const el = document.getElementById('collection');
@@ -88,16 +121,16 @@ function MainStoreApp() {
           }}
         />
 
-        {/* 3. Explore Our Collections: Dynamic Garment Cards from Admin Catalog */}
+        {/* 3. Explore Our Collections */}
         <Collections
           onSelectCollection={handleOpenQuickView}
           onAddToCart={addToCart}
         />
 
-        {/* 4. Why Choose Nepal Fashion KTM: 6 Circular Badges */}
+        {/* 4. Why Choose Nepal Fashion KTM */}
         <WhyChooseUs />
 
-        {/* 5. Promotional Callout Banner: "Fashion That Speaks You ♡" */}
+        {/* 5. Promotional Callout Banner */}
         <PromoBanner
           onShopNow={() => {
             const el = document.getElementById('collection');
@@ -105,10 +138,10 @@ function MainStoreApp() {
           }}
         />
 
-        {/* 6. What Our Customers Say: 3 Testimonial Cards & Temple Watermark */}
+        {/* 6. Testimonials */}
         <Testimonials />
 
-        {/* 7. Visit Our Store: 4 Contact Pills (Location, Phone, WhatsApp, Email) */}
+        {/* 7. Visit Our Store */}
         <VisitStore />
 
       </main>
@@ -126,26 +159,121 @@ function MainStoreApp() {
         onAddToCart={addToCart}
       />
 
-      {/* Shopping Bag Drawer */}
+    </div>
+  );
+}
+
+// Top-Level App with Router Declarations
+function AppContent() {
+  const {
+    toastMessage,
+    setToastMessage,
+    isAdminAuthenticated,
+    isCustomerAuthenticated,
+  } = useStore();
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.state?.openCart) {
+      setIsCartOpen(true);
+    }
+  }, [location.state]);
+
+  return (
+    <>
+      <Routes>
+        {/* Public Storefront Routes */}
+        <Route path="/" element={<StorefrontView onOpenCart={() => setIsCartOpen(true)} />} />
+        <Route path="/home" element={<StorefrontView onOpenCart={() => setIsCartOpen(true)} />} />
+        <Route path="/collection" element={<StorefrontView onOpenCart={() => setIsCartOpen(true)} />} />
+        <Route path="/new-arrivals" element={<StorefrontView onOpenCart={() => setIsCartOpen(true)} />} />
+        <Route path="/about" element={<StorefrontView onOpenCart={() => setIsCartOpen(true)} />} />
+        <Route path="/contact" element={<StorefrontView onOpenCart={() => setIsCartOpen(true)} />} />
+
+        {/* Customer Account & Authentication Routes */}
+        <Route
+          path="/login"
+          element={
+            isCustomerAuthenticated ? (
+              <Navigate to="/account" replace />
+            ) : (
+              <CustomerAuthPage defaultMode="login" onOpenCart={() => setIsCartOpen(true)} />
+            )
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            isCustomerAuthenticated ? (
+              <Navigate to="/account" replace />
+            ) : (
+              <CustomerAuthPage defaultMode="register" onOpenCart={() => setIsCartOpen(true)} />
+            )
+          }
+        />
+        <Route
+          path="/account"
+          element={
+            <ProtectedCustomerRoute>
+              <CustomerAccountPage onOpenCart={() => setIsCartOpen(true)} />
+            </ProtectedCustomerRoute>
+          }
+        />
+
+        {/* Admin Authentication Route */}
+        <Route
+          path="/admin/login"
+          element={
+            isAdminAuthenticated ? (
+              <Navigate to="/admin/overview" replace />
+            ) : (
+              <AdminLogin />
+            )
+          }
+        />
+
+        {/* Protected Admin Routes */}
+        <Route
+          path="/admin"
+          element={
+            <ProtectedAdminRoute>
+              <Navigate to="/admin/overview" replace />
+            </ProtectedAdminRoute>
+          }
+        />
+        <Route
+          path="/admin/*"
+          element={
+            <ProtectedAdminRoute>
+              <AdminLayout />
+            </ProtectedAdminRoute>
+          }
+        />
+
+        {/* Catch-all fallback Route */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+
+      {/* Global Shopping Bag Drawer (accessible across storefront & account pages) */}
       <CartDrawer
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
       />
 
-      {/* Toast Notification */}
+      {/* Global Toast Notifications */}
       <Toast
         message={toastMessage}
         onClose={() => setToastMessage('')}
       />
-
-    </div>
+    </>
   );
 }
 
 export default function App() {
   return (
     <StoreProvider>
-      <MainStoreApp />
+      <AppContent />
     </StoreProvider>
   );
 }

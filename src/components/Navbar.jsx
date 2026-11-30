@@ -1,10 +1,14 @@
 import React, { useState, useEffect } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { BrandLogo } from './Icons';
-import { Phone, ShoppingBag, Menu, X, ShieldCheck } from 'lucide-react';
+import { Phone, ShoppingBag, Menu, X, ShieldCheck, User } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
 export const Navbar = ({ cartCount = 0, onOpenCart }) => {
-  const { setCurrentView, storeSettings } = useStore();
+  const { storeSettings, isCustomerAuthenticated, customerUser } = useStore();
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
@@ -17,16 +21,18 @@ export const Navbar = ({ cartCount = 0, onOpenCart }) => {
         setIsScrolled(false);
       }
 
-      const sections = ['home', 'collection', 'why-us', 'about', 'contact'];
-      const scrollPos = window.scrollY + 200;
-      for (const section of sections) {
-        const el = document.getElementById(section);
-        if (el) {
-          const top = el.offsetTop;
-          const height = el.offsetHeight;
-          if (scrollPos >= top && scrollPos < top + height) {
-            setActiveSection(section);
-            break;
+      if (location.pathname === '/' || location.pathname === '/home') {
+        const sections = ['home', 'collection', 'why-us', 'about', 'contact'];
+        const scrollPos = window.scrollY + 200;
+        for (const section of sections) {
+          const el = document.getElementById(section);
+          if (el) {
+            const top = el.offsetTop;
+            const height = el.offsetHeight;
+            if (scrollPos >= top && scrollPos < top + height) {
+              setActiveSection(section);
+              break;
+            }
           }
         }
       }
@@ -34,15 +40,52 @@ export const Navbar = ({ cartCount = 0, onOpenCart }) => {
 
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [location.pathname]);
 
   const navLinks = [
-    { name: 'Home', href: '#home', id: 'home' },
-    { name: 'Collection', href: '#collection', id: 'collection' },
-    { name: 'New Arrivals', href: '#collection', id: 'new-arrivals' },
-    { name: 'About Us', href: '#about', id: 'about' },
-    { name: 'Contact', href: '#contact', id: 'contact' },
+    { name: 'Home', path: '/', id: 'home' },
+    { name: 'Collection', path: '/collection', id: 'collection' },
+    { name: 'New Arrivals', path: '/new-arrivals', id: 'new-arrivals' },
+    { name: 'About Us', path: '/about', id: 'about' },
+    { name: 'Contact', path: '/contact', id: 'contact' },
   ];
+
+  const handleNavClick = (link, e) => {
+    e.preventDefault();
+    setMobileMenuOpen(false);
+
+    if (link.id === 'home') {
+      navigate('/');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (link.id === 'collection' || link.id === 'new-arrivals') {
+      if (location.pathname !== '/') {
+        navigate('/');
+        setTimeout(() => {
+          document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth' });
+        }, 100);
+      } else {
+        document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth' });
+      }
+    } else if (link.id === 'about') {
+      if (location.pathname !== '/') {
+        navigate('/');
+        setTimeout(() => {
+          document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
+        }, 100);
+      } else {
+        document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
+      }
+    } else if (link.id === 'contact') {
+      if (location.pathname !== '/') {
+        navigate('/');
+        setTimeout(() => {
+          document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+        }, 100);
+      } else {
+        document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+  };
 
   return (
     <header
@@ -55,19 +98,23 @@ export const Navbar = ({ cartCount = 0, onOpenCart }) => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between">
           {/* Brand Logo */}
-          <a href="#home" className="flex items-center group">
+          <Link to="/" className="flex items-center group">
             <BrandLogo />
-          </a>
+          </Link>
 
           {/* Desktop Navigation Links */}
           <nav className="hidden md:flex items-center space-x-6 lg:space-x-8 text-[15px] font-medium text-slate-700">
             {navLinks.map((link) => {
-              const isActive = activeSection === link.id || (link.id === 'new-arrivals' && activeSection === 'collection');
+              const isActive =
+                (location.pathname === '/' && activeSection === link.id) ||
+                (location.pathname === link.path);
+
               return (
                 <a
                   key={link.name}
-                  href={link.href}
-                  className={`relative py-1 transition-colors duration-200 hover:text-brand-pink ${
+                  href={link.path}
+                  onClick={(e) => handleNavClick(link, e)}
+                  className={`relative py-1 transition-colors duration-200 hover:text-brand-pink cursor-pointer ${
                     isActive
                       ? 'text-brand-pink font-semibold'
                       : 'text-slate-700'
@@ -82,17 +129,35 @@ export const Navbar = ({ cartCount = 0, onOpenCart }) => {
             })}
           </nav>
 
-          {/* Right Action: Phone Button, Admin Switch & Cart */}
+          {/* Right Action: Customer Account, Phone Button, Admin Switch & Cart */}
           <div className="hidden sm:flex items-center gap-2.5">
+            {/* Customer Account / Sign In Button */}
+            <Link
+              to={isCustomerAuthenticated ? '/account' : '/login'}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-full font-bold text-xs shadow-sm transition-all border ${
+                isCustomerAuthenticated
+                  ? 'bg-pink-50 border-pink-200 text-[#D81B60] hover:bg-pink-100'
+                  : 'bg-white border-[#EFE2D3] text-slate-700 hover:border-[#D81B60] hover:text-[#D81B60]'
+              }`}
+              title={isCustomerAuthenticated ? 'My Account & Orders' : 'Customer Sign In'}
+            >
+              <User className="w-3.5 h-3.5" />
+              <span>
+                {isCustomerAuthenticated
+                  ? customerUser?.name?.split(' ')[0] || 'My Account'
+                  : 'Sign In'}
+              </span>
+            </Link>
+
             {/* Admin Switch Shortcut Button */}
-            <button
-              onClick={() => setCurrentView('admin')}
+            <Link
+              to="/admin"
               className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-pink-300 hover:text-white px-3 py-2 rounded-full font-bold text-xs shadow-sm transition-all border border-slate-700"
               title="Open Admin Dashboard"
             >
               <ShieldCheck className="w-3.5 h-3.5 text-pink-400" />
               <span>Admin Portal</span>
-            </button>
+            </Link>
 
             {/* Direct Call Button (Matching red/pink pill with phone icon) */}
             <a
@@ -123,13 +188,21 @@ export const Navbar = ({ cartCount = 0, onOpenCart }) => {
 
           {/* Mobile Menu & Cart Icon */}
           <div className="flex sm:hidden items-center gap-2">
-            <button
-              onClick={() => setCurrentView('admin')}
+            <Link
+              to={isCustomerAuthenticated ? '/account' : '/login'}
+              className="p-2 rounded-lg bg-pink-50 border border-pink-200 text-[#D81B60] text-xs font-bold flex items-center gap-1"
+              title="Customer Account"
+            >
+              <User className="w-3.5 h-3.5" />
+            </Link>
+
+            <Link
+              to="/admin"
               className="p-2 rounded-lg bg-slate-900 text-pink-300 text-xs font-bold flex items-center gap-1"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Admin</span>
-            </button>
+            </Link>
 
             <button
               onClick={onOpenCart}
@@ -162,9 +235,9 @@ export const Navbar = ({ cartCount = 0, onOpenCart }) => {
             {navLinks.map((link) => (
               <a
                 key={link.name}
-                href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-md hover:bg-brand-pink-soft hover:text-brand-pink transition-colors text-base"
+                href={link.path}
+                onClick={(e) => handleNavClick(link, e)}
+                className="px-3 py-2 rounded-md hover:bg-brand-pink-soft hover:text-brand-pink transition-colors text-base cursor-pointer"
               >
                 {link.name}
               </a>
@@ -180,16 +253,27 @@ export const Navbar = ({ cartCount = 0, onOpenCart }) => {
               <span>{storeSettings.phone}</span>
             </a>
 
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                setCurrentView('admin');
-              }}
+            <Link
+              to={isCustomerAuthenticated ? '/account' : '/login'}
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center justify-center gap-2 w-full bg-pink-50 border border-pink-200 text-[#D81B60] py-2.5 rounded-full font-bold text-xs"
+            >
+              <User className="w-4 h-4" />
+              <span>
+                {isCustomerAuthenticated
+                  ? `My Account (${customerUser?.name?.split(' ')[0] || 'Profile'})`
+                  : 'Customer Sign In / Register'}
+              </span>
+            </Link>
+
+            <Link
+              to="/admin"
+              onClick={() => setMobileMenuOpen(false)}
               className="flex items-center justify-center gap-2 w-full bg-slate-900 text-pink-300 py-2.5 rounded-full font-bold text-xs"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>Open Store Admin Dashboard</span>
-            </button>
+            </Link>
           </div>
         </div>
       )}

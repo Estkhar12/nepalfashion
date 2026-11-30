@@ -10,7 +10,8 @@ import {
   Filter, 
   Image as ImageIcon,
   Tag,
-  Sparkles
+  Sparkles,
+  Upload
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import sareesImg from '../assets/collection-sarees.jpg';
@@ -31,6 +32,25 @@ export const ProductsManager = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
+  const [uploadedFileName, setUploadedFileName] = useState('');
+  const [hasCustomizedImages, setHasCustomizedImages] = useState(false);
+  const [isProcessingImage, setIsProcessingImage] = useState(false);
+  const [customColorHex, setCustomColorHex] = useState('#D81B60');
+
+  const presetColors = [
+    { name: 'Hot Pink', hex: '#D81B60' },
+    { name: 'Crimson', hex: '#C2185B' },
+    { name: 'Maroon', hex: '#880E4F' },
+    { name: 'Midnight Navy', hex: '#0B192C' },
+    { name: 'Golden Zari', hex: '#D4AF37' },
+    { name: 'Emerald', hex: '#064E3B' },
+    { name: 'Pastel Blush', hex: '#F8BBD0' },
+    { name: 'Peach Coral', hex: '#FFAB91' },
+    { name: 'Royal Purple', hex: '#6A1B9A' },
+    { name: 'Mustard Gold', hex: '#F59E0B' },
+    { name: 'Ivory White', hex: '#FFFFFF' },
+    { name: 'Classic Black', hex: '#111827' },
+  ];
 
   // Form State
   const initialFormState = {
@@ -41,6 +61,7 @@ export const ProductsManager = () => {
     stock: 15,
     badge: 'Popular',
     image: kurtisImg,
+    images: [kurtisImg],
     description: 'Premium quality designer fabric handcrafted with traditional Nepalese touch and elegant embroidery.',
     features: 'Pure Silk Blend\nGolden Zari Border\nBreathable & Comfortable\nIncludes Matching Dupatta',
     availableSizes: ['S', 'M', 'L', 'XL'],
@@ -60,21 +81,157 @@ export const ProductsManager = () => {
 
   const handleOpenAdd = () => {
     setEditingProduct(null);
+    setUploadedFileName('');
+    setHasCustomizedImages(false);
     setFormData(initialFormState);
     setIsModalOpen(true);
   };
 
   const handleOpenEdit = (prod) => {
     setEditingProduct(prod);
+    setUploadedFileName('');
+    setHasCustomizedImages(true);
+    const gallery = Array.isArray(prod.images) && prod.images.length > 0 ? prod.images : [prod.image];
     setFormData({
       ...prod,
+      image: prod.image || gallery[0],
+      images: gallery,
       features: Array.isArray(prod.features) ? prod.features.join('\n') : prod.features || '',
       availableSizes: prod.availableSizes || ['M', 'L'],
     });
     setIsModalOpen(true);
   };
 
-  const handleSaveProduct = (e) => {
+  /**
+   * Reads and optimizes a single local image file into a Data URL.
+   */
+  const readAndOptimizeImage = (file) =>
+    new Promise((resolve, reject) => {
+      if (!file.type.startsWith('image/')) {
+        reject(new Error(`"${file.name}" is not a valid image file.`));
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const rawDataUrl = event.target?.result;
+        if (typeof rawDataUrl !== 'string') {
+          reject(new Error(`Failed to read "${file.name}".`));
+          return;
+        }
+
+        if (file.size <= 300 * 1024) {
+          resolve(rawDataUrl);
+          return;
+        }
+
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1200;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const ratio = Math.min(maxDim / width, maxDim / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', 0.85));
+        };
+        img.onerror = () => reject(new Error(`Could not decode "${file.name}".`));
+        img.src = rawDataUrl;
+      };
+      reader.onerror = () => reject(new Error(`Failed to read "${file.name}".`));
+      reader.readAsDataURL(file);
+    });
+
+  /**
+   * Handles single or multiple local image files selected or dropped by admin.
+   */
+  const handleMultipleImagesSelect = async (fileList) => {
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
+
+    setIsProcessingImage(true);
+    try {
+      const results = await Promise.allSettled(files.map(readAndOptimizeImage));
+      const validUrls = results
+        .filter((r) => r.status === 'fulfilled')
+        .map((r) => r.value);
+      const rejectedCount = results.length - validUrls.length;
+
+      if (validUrls.length === 0) {
+        showToast('Please select valid image files (JPG, PNG, WEBP).');
+        return;
+      }
+
+      setFormData((prev) => {
+        const currentGallery = Array.isArray(prev.images) ? prev.images : [prev.image].filter(Boolean);
+        // Replace untouched default placeholder when uploading photos for a new product
+        const baseGallery =
+          !editingProduct && !hasCustomizedImages && currentGallery.length <= 1
+            ? []
+            : currentGallery;
+        const merged = [...baseGallery];
+        validUrls.forEach((url) => {
+          if (!merged.includes(url)) merged.push(url);
+        });
+        return {
+          ...prev,
+          image: baseGallery.length === 0 ? validUrls[0] : prev.image || merged[0],
+          images: merged,
+        };
+      });
+
+      setHasCustomizedImages(true);
+      setUploadedFileName(
+        files.length === 1 ? files[0].name : `${validUrls.length} local images added`
+      );
+      showToast(
+        rejectedCount > 0
+          ? `Added ${validUrls.length} image(s); skipped ${rejectedCount} invalid file(s).`
+          : `Added ${validUrls.length} image${validUrls.length > 1 ? 's' : ''} to garment gallery!`
+      );
+    } finally {
+      setIsProcessingImage(false);
+    }
+  };
+
+  const handleSelectPresetImage = (presetUrl) => {
+    setHasCustomizedImages(true);
+    setUploadedFileName('');
+    setFormData((prev) => {
+      const currentGallery = Array.isArray(prev.images) ? prev.images : [];
+      const merged = currentGallery.includes(presetUrl)
+        ? currentGallery
+        : [presetUrl, ...currentGallery];
+      return {
+        ...prev,
+        image: presetUrl,
+        images: merged.length > 0 ? merged : [presetUrl],
+      };
+    });
+  };
+
+  const handleRemoveGalleryImage = (targetUrl) => {
+    setFormData((prev) => {
+      const remaining = (prev.images || []).filter((img) => img !== targetUrl);
+      if (remaining.length === 0) {
+        return { ...prev, image: kurtisImg, images: [kurtisImg] };
+      }
+      return {
+        ...prev,
+        image: prev.image === targetUrl ? remaining[0] : prev.image,
+        images: remaining,
+      };
+    });
+  };
+
+  const handleSaveProduct = async (e) => {
     e.preventDefault();
     if (!formData.name.trim()) {
       showToast('Please enter a product name');
@@ -91,13 +248,16 @@ export const ProductsManager = () => {
         : formData.features,
     };
 
-    if (editingProduct) {
-      updateProduct({ ...editingProduct, ...cleanedData });
-    } else {
-      addProduct(cleanedData);
+    try {
+      if (editingProduct) {
+        await updateProduct({ ...editingProduct, ...cleanedData });
+      } else {
+        await addProduct(cleanedData);
+      }
+      setIsModalOpen(false);
+    } catch (err) {
+      // toast handled by StoreContext
     }
-
-    setIsModalOpen(false);
   };
 
   const toggleSize = (sz) => {
@@ -106,6 +266,38 @@ export const ProductsManager = () => {
       setFormData({ ...formData, availableSizes: current.filter((s) => s !== sz) });
     } else {
       setFormData({ ...formData, availableSizes: [...current, sz] });
+    }
+  };
+
+  const toggleColor = (hex) => {
+    const normalized = hex.toUpperCase();
+    const current = (formData.colors || []).map((c) => c.toUpperCase());
+    if (current.includes(normalized)) {
+      if (current.length <= 1) {
+        showToast('Keep at least one garment color selected.');
+        return;
+      }
+      setFormData({
+        ...formData,
+        colors: (formData.colors || []).filter((c) => c.toUpperCase() !== normalized),
+      });
+    } else {
+      setFormData({
+        ...formData,
+        colors: [...(formData.colors || []), normalized],
+      });
+    }
+  };
+
+  const handleAddCustomColor = () => {
+    const normalized = customColorHex.toUpperCase();
+    const current = (formData.colors || []).map((c) => c.toUpperCase());
+    if (!current.includes(normalized)) {
+      setFormData({
+        ...formData,
+        colors: [...(formData.colors || []), normalized],
+      });
+      showToast(`Added custom color ${normalized}`);
     }
   };
 
@@ -231,19 +423,43 @@ export const ProductsManager = () => {
                     {/* Image & Title */}
                     <td className="p-3.5 sm:px-6">
                       <div className="flex items-center gap-3">
-                        <img
-                          src={product.image}
-                          alt={product.name}
-                          className="w-12 h-14 object-cover rounded-xl border border-slate-200 flex-shrink-0"
-                        />
+                        <div className="relative flex-shrink-0">
+                          <img
+                            src={product.image}
+                            alt={product.name}
+                            className="w-12 h-14 object-cover rounded-xl border border-slate-200"
+                          />
+                          {product.images?.length > 1 && (
+                            <span className="absolute -bottom-1 -right-1 bg-[#0B192C] text-white text-[9px] font-bold px-1.5 py-0.2 rounded-full border border-white">
+                              +{product.images.length - 1}
+                            </span>
+                          )}
+                        </div>
                         <div>
                           <h4 className="font-serif font-bold text-sm text-[#0B192C] uppercase">
                             {product.name}
                           </h4>
                           <span className="text-slate-500 text-[11px] block">{product.subtitle}</span>
-                          <span className="text-[10px] text-slate-400">
+                          <span className="text-[10px] text-slate-400 block">
                             Sizes: {product.availableSizes?.join(', ') || 'Free Size'}
                           </span>
+                          {product.colors?.length > 0 && (
+                            <div className="flex items-center gap-1 mt-1">
+                              {product.colors.slice(0, 6).map((hex, idx) => (
+                                <span
+                                  key={`${hex}-${idx}`}
+                                  title={hex}
+                                  style={{ backgroundColor: hex }}
+                                  className="w-3 h-3 rounded-full border border-slate-300 inline-block"
+                                />
+                              ))}
+                              {product.colors.length > 6 && (
+                                <span className="text-[9px] text-slate-400 font-semibold">
+                                  +{product.colors.length - 6}
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </td>
@@ -322,14 +538,21 @@ export const ProductsManager = () => {
 
       {/* ADD / EDIT PRODUCT MODAL */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 my-8 animate-scaleUp">
+        <div
+          onClick={() => setIsModalOpen(false)}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200 animate-scaleUp"
+          >
             
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+            <div className="shrink-0 flex items-center justify-between px-6 sm:px-8 pt-5 pb-4 border-b border-slate-100 bg-white">
               <h3 className="font-serif font-bold text-lg sm:text-xl text-[#0B192C]">
                 {editingProduct ? 'Edit Fashion Garment' : 'Add New Fashion Collection Item'}
               </h3>
               <button
+                type="button"
                 onClick={() => setIsModalOpen(false)}
                 className="p-1.5 rounded-full text-slate-400 hover:text-slate-700"
               >
@@ -337,7 +560,8 @@ export const ProductsManager = () => {
               </button>
             </div>
 
-            <form onSubmit={handleSaveProduct} className="space-y-4 pt-4">
+            <form onSubmit={handleSaveProduct} className="flex flex-col flex-1 min-h-0">
+              <div className="flex-1 overflow-y-auto px-6 sm:px-8 py-4 space-y-4">
               
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -409,28 +633,130 @@ export const ProductsManager = () => {
                 </div>
               </div>
 
-              {/* Image Picker */}
+              {/* Multi-Image Picker (Presets + Multiple Local Files Upload) */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Choose Garment Image
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                    Choose Garment Images ({formData.images?.length || 1} selected)
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer text-[11px] font-bold text-[#D81B60] hover:text-[#C2185B] bg-pink-50 hover:bg-pink-100 px-2.5 py-1 rounded-lg border border-pink-200 transition-colors">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{isProcessingImage ? 'Uploading...' : 'Upload Local Files'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="hidden"
+                      onChange={(e) => {
+                        if (e.target.files?.length) handleMultipleImagesSelect(e.target.files);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                </div>
+
+                {/* Preset Thumbnails */}
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                  {presetImages.map((img) => (
-                    <div
-                      key={img.name}
-                      onClick={() => setFormData({ ...formData, image: img.url })}
-                      className={`relative aspect-[3/4] rounded-xl overflow-hidden cursor-pointer border-2 transition-all ${
-                        formData.image === img.url
-                          ? 'border-[#D81B60] ring-2 ring-pink-300'
-                          : 'border-slate-200 hover:border-slate-300'
-                      }`}
-                    >
-                      <img src={img.url} alt={img.name} className="w-full h-full object-cover" />
-                      <span className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[9px] text-center py-0.5 font-bold truncate">
-                        {img.name}
+                  {presetImages.map((img) => {
+                    const inGallery = formData.images?.includes(img.url);
+                    const isCover = formData.image === img.url;
+                    return (
+                      <div
+                        key={img.name}
+                        onClick={() => handleSelectPresetImage(img.url)}
+                        className={`relative aspect-[3/4] rounded-xl overflow-hidden cursor-pointer border-2 transition-all ${
+                          isCover
+                            ? 'border-[#D81B60] ring-2 ring-pink-300'
+                            : inGallery
+                            ? 'border-pink-300'
+                            : 'border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        <img src={img.url} alt={img.name} className="w-full h-full object-cover" />
+                        <span className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[9px] text-center py-0.5 font-bold truncate">
+                          {img.name}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Selected Gallery Strip + Drag-and-Drop Multi-Upload */}
+                <div
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (e.dataTransfer.files?.length) {
+                      handleMultipleImagesSelect(e.dataTransfer.files);
+                    }
+                  }}
+                  className="mt-3 p-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-bold text-slate-600">
+                      Garment Gallery {uploadedFileName ? `• ${uploadedFileName}` : '(Click any photo to set as Cover)'}
+                    </span>
+                    <span className="text-[10px] text-slate-400 hidden sm:inline">
+                      Drag & drop multiple JPG/PNG/WEBP files
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                    {(formData.images || [formData.image]).map((imgUrl, idx) => {
+                      const isCover = formData.image === imgUrl;
+                      return (
+                        <div
+                          key={`${idx}-${imgUrl.slice(0, 24)}`}
+                          onClick={() => setFormData((prev) => ({ ...prev, image: imgUrl }))}
+                          className={`relative aspect-[3/4] rounded-xl overflow-hidden cursor-pointer border-2 group transition-all bg-white ${
+                            isCover
+                              ? 'border-[#D81B60] ring-2 ring-pink-200'
+                              : 'border-slate-200 hover:border-pink-300'
+                          }`}
+                        >
+                          <img
+                            src={imgUrl}
+                            alt={`Garment view ${idx + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                          {isCover && (
+                            <span className="absolute top-1 left-1 bg-[#D81B60] text-white text-[8px] font-bold px-1.5 py-0.5 rounded uppercase shadow">
+                              Cover
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleRemoveGalleryImage(imgUrl);
+                            }}
+                            className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/65 hover:bg-red-600 text-white flex items-center justify-center opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
+                            title="Remove image"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      );
+                    })}
+
+                    {/* Add More Local Photos Tile */}
+                    <label className="aspect-[3/4] rounded-xl border-2 border-dashed border-pink-300 hover:border-[#D81B60] bg-white hover:bg-pink-50/40 flex flex-col items-center justify-center gap-1 cursor-pointer text-[#D81B60] transition-colors p-1 text-center">
+                      <Upload className="w-4 h-4" />
+                      <span className="text-[9px] font-bold leading-tight">
+                        {isProcessingImage ? 'Loading...' : '+ Add Photos'}
                       </span>
-                    </div>
-                  ))}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        className="hidden"
+                        onChange={(e) => {
+                          if (e.target.files?.length) handleMultipleImagesSelect(e.target.files);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  </div>
                 </div>
               </div>
 
@@ -478,6 +804,94 @@ export const ProductsManager = () => {
                 </div>
               </div>
 
+              {/* Colors Selector (Presets + Custom Color Picker) */}
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                    Choose Garment Colors ({formData.colors?.length || 0} selected)
+                  </label>
+
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="color"
+                      value={customColorHex}
+                      onChange={(e) => setCustomColorHex(e.target.value)}
+                      className="w-7 h-7 rounded-lg border border-slate-300 cursor-pointer p-0.5 bg-white"
+                      title="Pick custom color"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddCustomColor}
+                      className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-pink-50 text-slate-700 hover:text-[#D81B60] border border-slate-200 hover:border-pink-200 text-[11px] font-bold transition-colors"
+                    >
+                      + Add Color
+                    </button>
+                  </div>
+                </div>
+
+                {/* Preset Fashion Color Swatches */}
+                <div className="flex flex-wrap gap-2">
+                  {presetColors.map((clr) => {
+                    const isSelected = (formData.colors || []).some(
+                      (c) => c.toUpperCase() === clr.hex.toUpperCase()
+                    );
+                    const isLight = ['#FFFFFF', '#F8BBD0', '#FFAB91', '#F59E0B', '#D4AF37'].includes(
+                      clr.hex.toUpperCase()
+                    );
+                    return (
+                      <button
+                        type="button"
+                        key={clr.hex}
+                        onClick={() => toggleColor(clr.hex)}
+                        title={`${clr.name} (${clr.hex})`}
+                        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all ${
+                          isSelected
+                            ? 'border-[#D81B60] bg-pink-50 text-[#0B192C] ring-1 ring-pink-300'
+                            : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                        }`}
+                      >
+                        <span
+                          style={{ backgroundColor: clr.hex }}
+                          className="w-3.5 h-3.5 rounded-full border border-slate-300 flex items-center justify-center flex-shrink-0"
+                        >
+                          {isSelected && (
+                            <Check
+                              className={`w-2.5 h-2.5 ${
+                                isLight ? 'text-slate-900' : 'text-white'
+                              }`}
+                            />
+                          )}
+                        </span>
+                        <span>{clr.name}</span>
+                      </button>
+                    );
+                  })}
+
+                  {/* Render any custom colors not in presetColors */}
+                  {(formData.colors || [])
+                    .filter(
+                      (hex) =>
+                        !presetColors.some((p) => p.hex.toUpperCase() === hex.toUpperCase())
+                    )
+                    .map((customHex) => (
+                      <button
+                        type="button"
+                        key={customHex}
+                        onClick={() => toggleColor(customHex)}
+                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-[#D81B60] bg-pink-50 text-[#0B192C]"
+                        title="Click to remove custom color"
+                      >
+                        <span
+                          style={{ backgroundColor: customHex }}
+                          className="w-3.5 h-3.5 rounded-full border border-slate-300 inline-block"
+                        />
+                        <span>{customHex}</span>
+                        <X className="w-3 h-3 text-slate-500 hover:text-red-600" />
+                      </button>
+                    ))}
+                </div>
+              </div>
+
               {/* Description */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
@@ -491,8 +905,10 @@ export const ProductsManager = () => {
                 ></textarea>
               </div>
 
+              </div>
+
               {/* Buttons */}
-              <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
+              <div className="shrink-0 px-6 sm:px-8 py-4 border-t border-slate-100 bg-white flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}

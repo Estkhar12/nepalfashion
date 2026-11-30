@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { BrandLogo } from './Icons';
 import { ChevronRight, ShieldCheck } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
 export const Footer = ({ onSelectCategory }) => {
-  const { setCurrentView, showToast } = useStore();
+  const { showToast } = useStore();
   const [email, setEmail] = useState('');
 
   const handleSubscribe = (e) => {
@@ -18,11 +19,12 @@ export const Footer = ({ onSelectCategory }) => {
   };
 
   const quickLinks = [
-    { name: 'Home', href: '#home' },
-    { name: 'Collection', href: '#collection' },
-    { name: 'New Arrivals', href: '#collection' },
-    { name: 'About Us', href: '#about' },
-    { name: 'Contact Us', href: '#contact' },
+    { name: 'Home', path: '/' },
+    { name: 'Collection', path: '/collection' },
+    { name: 'New Arrivals', path: '/new-arrivals' },
+    { name: 'My Account & Orders', path: '/account' },
+    { name: 'About Us', path: '/about' },
+    { name: 'Contact Us', path: '/contact' },
   ];
 
   const categories = [
@@ -61,13 +63,13 @@ export const Footer = ({ onSelectCategory }) => {
             </p>
 
             <div className="pt-2">
-              <button
-                onClick={() => setCurrentView('admin')}
+              <Link
+                to="/admin"
                 className="inline-flex items-center gap-2 text-xs font-bold text-pink-300 hover:text-white bg-slate-800/90 hover:bg-slate-800 px-3.5 py-1.5 rounded-lg border border-slate-700 transition-colors"
               >
                 <ShieldCheck className="w-4 h-4 text-pink-400" />
                 <span>Store Staff & Admin Portal</span>
-              </button>
+              </Link>
             </div>
           </div>
 
@@ -79,13 +81,13 @@ export const Footer = ({ onSelectCategory }) => {
             <ul className="space-y-2 text-xs sm:text-sm text-slate-400 font-medium">
               {quickLinks.map((link) => (
                 <li key={link.name}>
-                  <a
-                    href={link.href}
+                  <Link
+                    to={link.path}
                     className="flex items-center gap-1.5 hover:text-brand-pink transition-colors group"
                   >
                     <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-brand-pink transform group-hover:translate-x-0.5 transition-all" />
                     <span>{link.name}</span>
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -99,13 +101,13 @@ export const Footer = ({ onSelectCategory }) => {
             <ul className="space-y-2 text-xs sm:text-sm text-slate-400 font-medium">
               {categories.map((cat) => (
                 <li key={cat}>
-                  <a
-                    href="#collection"
+                  <Link
+                    to="/collection"
                     onClick={() => onSelectCategory?.(cat)}
                     className="hover:text-brand-pink transition-colors block py-0.5"
                   >
                     {cat}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>

@@ -33,14 +33,14 @@ export const DiscountsManager = () => {
   // Promotional Banner Text state
   const [bannerText, setBannerText] = useState(storeSettings.announcementText || '');
 
-  const handleCreateCoupon = (e) => {
+  const handleCreateCoupon = async (e) => {
     e.preventDefault();
     if (!formData.code.trim()) {
       showToast('Please enter a coupon code (e.g. DASHAIN25)');
       return;
     }
 
-    addDiscount({
+    await addDiscount({
       ...formData,
       code: formData.code.trim().toUpperCase(),
       value: Number(formData.value),
@@ -63,9 +63,9 @@ export const DiscountsManager = () => {
     });
   };
 
-  const handleSaveBanner = (e) => {
+  const handleSaveBanner = async (e) => {
     e.preventDefault();
-    setStoreSettings({
+    await setStoreSettings({
       ...storeSettings,
       announcementText: bannerText,
     });
@@ -219,8 +219,8 @@ export const DiscountsManager = () => {
 
       {/* CREATE COUPON MODAL */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 animate-scaleUp">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-start justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 my-auto animate-scaleUp">
             
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="font-serif font-bold text-lg text-[#0B192C]">

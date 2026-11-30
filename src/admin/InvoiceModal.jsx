@@ -22,10 +22,10 @@ export const InvoiceModal = () => {
   const netTotal = invoiceOrder.total + vatAmount;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 print:p-0 print:bg-white print:static animate-fadeIn">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-start justify-center p-3 sm:p-6 print:p-0 print:bg-white print:static print:block print:overflow-visible animate-fadeIn">
       
       {/* Modal Container */}
-      <div className="relative bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-4 print:shadow-none print:border-none print:max-w-none print:m-0 print:rounded-none">
+      <div className="relative bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto print:shadow-none print:border-none print:max-w-none print:m-0 print:rounded-none print:overflow-visible">
         
         {/* Top Control Bar (Hidden when printing) */}
         <div className="p-4 bg-slate-900 text-white flex items-center justify-between print:hidden border-b border-slate-800">
