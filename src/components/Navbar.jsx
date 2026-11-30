@@ -95,10 +95,10 @@ export const Navbar = ({ cartCount = 0, onOpenCart }) => {
           : 'bg-[#FCF9F6] py-3.5'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between gap-2">
           {/* Brand Logo */}
-          <Link to="/" className="flex items-center group">
+          <Link to="/" className="flex items-center group min-w-0">
             <BrandLogo />
           </Link>
 
@@ -186,22 +186,15 @@ export const Navbar = ({ cartCount = 0, onOpenCart }) => {
             </button>
           </div>
 
-          {/* Mobile Menu & Cart Icon */}
-          <div className="flex sm:hidden items-center gap-2">
+          {/* Mobile Menu & Cart Icon (Admin button kept inside mobile drawer menu) */}
+          <div className="flex sm:hidden items-center gap-1.5 flex-shrink-0">
             <Link
               to={isCustomerAuthenticated ? '/account' : '/login'}
-              className="p-2 rounded-lg bg-pink-50 border border-pink-200 text-[#D81B60] text-xs font-bold flex items-center gap-1"
+              className="p-2 rounded-full bg-pink-50 border border-pink-200 text-[#D81B60] flex items-center justify-center"
               title="Customer Account"
+              aria-label="Customer Account"
             >
-              <User className="w-3.5 h-3.5" />
-            </Link>
-
-            <Link
-              to="/admin"
-              className="p-2 rounded-lg bg-slate-900 text-pink-300 text-xs font-bold flex items-center gap-1"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Admin</span>
+              <User className="w-4 h-4" />
             </Link>
 
             <button
@@ -209,9 +202,9 @@ export const Navbar = ({ cartCount = 0, onOpenCart }) => {
               className="relative p-2 text-slate-700 hover:text-brand-pink"
               aria-label="View Shopping Cart"
             >
-              <ShoppingBag className="w-6 h-6" />
+              <ShoppingBag className="w-5 h-5" />
               {cartCount > 0 && (
-                <span className="absolute top-0 right-0 bg-brand-pink text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 bg-brand-pink text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
                   {cartCount}
                 </span>
               )}

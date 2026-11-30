@@ -98,7 +98,7 @@ function StorefrontView({ onOpenCart }) {
   const totalCartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
 
   return (
-    <div className="min-h-screen bg-[#FCF9F6] text-slate-800 flex flex-col font-sans selection:bg-brand-pink selection:text-white">
+    <div className="min-h-screen bg-[#FCF9F6] text-slate-800 flex flex-col font-sans overflow-x-hidden selection:bg-brand-pink selection:text-white">
       
       {/* 1. Top Navbar with Account, Phone CTA, Admin switch & Cart */}
       <Navbar

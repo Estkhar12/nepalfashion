@@ -93,7 +93,7 @@ export const CustomerAuthPage = ({ defaultMode = 'login', onOpenCart }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FCF9F6] text-slate-800 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#FCF9F6] text-slate-800 flex flex-col font-sans overflow-x-hidden">
       <Navbar cartCount={totalCartCount} onOpenCart={onOpenCart} />
 
       <main className="flex-1 flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8">

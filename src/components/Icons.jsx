@@ -1,11 +1,11 @@
 import React from 'react';
 
 // Brand Logo Component with Dress Hanger Icon, Calligraphy 'Nepal', Serif 'Fashion', and Tagline
-export const BrandLogo = ({ className = "h-14", light = false }) => {
+export const BrandLogo = ({ className = "h-12 sm:h-14", light = false }) => {
   return (
-    <div className={`flex items-center gap-3 select-none ${className}`}>
+    <div className={`flex items-center gap-2 sm:gap-3 select-none min-w-0 ${className}`}>
       {/* Dress on Hanger Emblem */}
-      <div className="relative w-11 h-14 flex-shrink-0 flex items-center justify-center">
+      <div className="relative w-8 h-11 sm:w-11 sm:h-14 flex-shrink-0 flex items-center justify-center">
         <svg viewBox="0 0 100 120" className="w-full h-full drop-shadow-sm">
           {/* Hanger Hook */}
           <path
@@ -47,23 +47,23 @@ export const BrandLogo = ({ className = "h-14", light = false }) => {
       </div>
 
       {/* Brand Text Stack */}
-      <div className="flex flex-col">
-        <div className="flex items-baseline gap-1.5 leading-none">
-          <span className="font-script text-3xl sm:text-4xl text-[#D81B60] tracking-wide -mb-1 transform -rotate-2">
+      <div className="flex flex-col min-w-0">
+        <div className="flex items-baseline gap-1 sm:gap-1.5 leading-none">
+          <span className="font-script text-2xl sm:text-4xl text-[#D81B60] tracking-wide -mb-0.5 sm:-mb-1 transform -rotate-2">
             Nepal
           </span>
-          <span className={`font-serif font-extrabold text-2xl sm:text-3xl tracking-tight ${light ? 'text-white' : 'text-[#0B192C]'}`}>
+          <span className={`font-serif font-extrabold text-xl sm:text-3xl tracking-tight ${light ? 'text-white' : 'text-[#0B192C]'}`}>
             Fashion
           </span>
-          <span className="bg-[#D81B60] text-white text-[10px] sm:text-xs font-bold px-1.5 py-0.5 rounded tracking-wider uppercase ml-0.5 shadow-sm">
+          <span className="bg-[#D81B60] text-white text-[9px] sm:text-xs font-bold px-1 sm:px-1.5 py-0.5 rounded tracking-wider uppercase ml-0.5 shadow-sm">
             KTM
           </span>
         </div>
-        <div className="flex items-center gap-1 mt-1 text-[9px] sm:text-[10px] font-semibold tracking-[0.2em] uppercase">
-          <span className="h-[1px] w-3 bg-[#D4AF37]/70"></span>
+        <div className="flex items-center gap-1 mt-0.5 sm:mt-1 text-[8px] sm:text-[10px] font-semibold tracking-[0.12em] sm:tracking-[0.2em] uppercase whitespace-nowrap">
+          <span className="h-[1px] w-2 sm:w-3 bg-[#D4AF37]/70"></span>
           <span className={light ? 'text-slate-300' : 'text-slate-600'}>STYLE THAT SPEAKS YOU</span>
-          <span className="text-[#D81B60] text-xs">♡</span>
-          <span className="h-[1px] w-3 bg-[#D4AF37]/70"></span>
+          <span className="text-[#D81B60] text-[10px] sm:text-xs">♡</span>
+          <span className="h-[1px] w-2 sm:w-3 bg-[#D4AF37]/70"></span>
         </div>
       </div>
     </div>
@@ -73,13 +73,13 @@ export const BrandLogo = ({ className = "h-14", light = false }) => {
 // Ornate Golden Section Heading Flourish
 export const OrnateDivider = ({ children, light = false }) => {
   return (
-    <div className="flex items-center justify-center gap-3 my-2">
-      <svg className="w-12 sm:w-16 h-4 text-[#C5A059]" viewBox="0 0 100 24" fill="currentColor">
+    <div className="flex items-center justify-center gap-2 sm:gap-3 my-2 px-1 max-w-full">
+      <svg className="w-7 sm:w-16 h-4 text-[#C5A059] flex-shrink-0" viewBox="0 0 100 24" fill="currentColor">
         <path d="M0 12 Q 25 18, 50 12 T 90 12 M 75 8 C 82 4, 88 4, 95 12 C 88 20, 82 20, 75 16 Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         <circle cx="95" cy="12" r="3" fill="currentColor" />
       </svg>
-      <div className="flex items-center gap-1.5">{children}</div>
-      <svg className="w-12 sm:w-16 h-4 text-[#C5A059] transform rotate-180" viewBox="0 0 100 24" fill="currentColor">
+      <div className="flex items-center justify-center gap-1.5 text-center min-w-0">{children}</div>
+      <svg className="w-7 sm:w-16 h-4 text-[#C5A059] transform rotate-180 flex-shrink-0" viewBox="0 0 100 24" fill="currentColor">
         <path d="M0 12 Q 25 18, 50 12 T 90 12 M 75 8 C 82 4, 88 4, 95 12 C 88 20, 82 20, 75 16 Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         <circle cx="95" cy="12" r="3" fill="currentColor" />
       </svg>

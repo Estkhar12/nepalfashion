@@ -130,7 +130,7 @@ export const CustomerAccountPage = ({ onOpenCart }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FCF9F6] text-slate-800 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#FCF9F6] text-slate-800 flex flex-col font-sans overflow-x-hidden">
       <Navbar cartCount={totalCartCount} onOpenCart={onOpenCart} />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
